@@ -142,29 +142,3 @@
 </p>
 
 <p align="center">
-
-<a href="https://www.linkedin.com/in/jesus-david-velasquez-mercado-dev/" target="_blank">
-<img align="center" src="https://github.com/user-attachments/assets/ff784964-d752-4016-ba10-b8c5d4d94fe8" alt="LinkedIn" height="50" width="50" />
-</a>
-
-<a href="mailto:jvelasquez.dev@gmail.com" target="_blank">
-<img align="center" src="https://github.com/user-attachments/assets/8f84190d-95fd-458c-affd-c66f0956a086" alt="Email" height="50" width="50" />
-</a>
-
-<a href="https://github.com/Jesus-engineer/My-Resume-Web" target="_blank">
-<img align="center" src="https://github.com/user-attachments/assets/c3a815b8-3933-471a-ab5c-260469e9a68b" alt="Portfolio" height="50" width="50" />
-</a>
-
-</p>
-
-<p align="center">
-🤍 If you like my projects, please leave a ⭐ and share them!
-</p>
-
-<p align="center">
-Made with ❤️ by Jesus Velasquez
-</p>
-
-<p align="center">
-<img src="https://raw.githubusercontent.com/bornmay/bornmay/Update/svg/Bottom.svg" alt="Bottom Animation" />
-</p>
