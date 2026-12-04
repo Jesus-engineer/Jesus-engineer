@@ -1,9 +1,4 @@
-<div align="center">
-<img src="https://readme-typing-svg.herokuapp.com?font=Architects+Daughter&color=%ffffff&size=45&center=true&vCenter=true&height=80&width=800&lines=Heyyy!+I'm+Jesus+Velasquez;Welcome+to+my+profile!" alt="Title">
-</div>
 
-<div align="center" style="margin-top: 15px; margin-bottom: 25px;">
-  <img src="assets/Linux-MacOS-Windows.png" alt="Compatible platforms: Linux, macOS, Windows" style="width: 70%; max-width: 500px; height: auto; border-radius: 8px;">
 </div>
 <p align="center">
   <img src="https://img.shields.io/badge/Role-Systems_Engineering_student-0f172a?style=for-the-badge" alt="Role Systems Engineering student">
