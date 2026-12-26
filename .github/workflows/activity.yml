@@ -1,4 +1,4 @@
-name: Update activity graph
+name: Update activity and language graphs
 
 on:
   schedule:
@@ -29,9 +29,18 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_USER: ${{ github.repository_owner }}
 
+      - name: Build language SVGs
+        # If GitHub fails here, yesterday's graph stays and the rest still updates.
+        continue-on-error: true
+        run: python .github/activity/languages.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_USER: ${{ github.repository_owner }}
+          LANG_TOKEN: ${{ secrets.LANG_TOKEN }} # optional, counts private_repos too
+
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/activity-dark.svg assets/activity-light.svg
-          git diff --cached --quiet || (git commit -m "chore: update activity graph" && git push)
+          git add assets/activity-*.svg assets/languages-*.svg
+          git diff --cached --quiet || (git commit -m "chore: update activity and language graphs" && git push)
