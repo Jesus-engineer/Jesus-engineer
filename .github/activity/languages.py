@@ -85,6 +85,11 @@ def collect():
     return rows, bool(token)
 
 
+def short(name):
+    """Long repo names would run into the monthly bars. Give them a nicer one in languages.json."""
+    return name if len(name) <= 14 else name[:13].rstrip("-_ ") + "..."
+
+
 def summarize(rows, private, today):
     month = collections.defaultdict(collections.Counter)
     last12 = [divmod(today.year * 12 + today.month - 1 - i, 12) for i in range(11, -1, -1)]
@@ -93,7 +98,7 @@ def summarize(rows, private, today):
         total[lang] += n
         repos[lang][repo] += n
         month[lang][(day.year, day.month - 1)] += n
-    langs = [dict(name=l, lines=n, where=[CFG["names"].get(r, r) for r, _ in repos[l].most_common(2)],
+    langs = [dict(name=l, lines=n, where=[short(CFG["names"].get(r, r)) for r, _ in repos[l].most_common(2)],
                   months=[month[l][m] for m in last12]) for l, n in total.most_common(TOP) if n]
     allsum = sum(total.values())
     for l in langs:

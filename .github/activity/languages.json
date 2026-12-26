@@ -11,7 +11,9 @@
     "PocketRepro": "PocketRepro",
     "savio-ai-recommender": "Savio AI",
     "Intelligent-IT-incident-prioritization-system": "SIPIIT",
-    "GyR-BARBER-": "GyR Barber"
+    "GyR-BARBER-": "GyR Barber",
+    "simulador-pipeline": "RISC-V sim",
+    "Simulador-Ley-de-Enfriamiento-de-Newton": "Newton sim"
   },
   "exclude": [
     "(^|/)(node_modules|vendor|dist|build|skills|\\.(?!github/)[^/]+)/",
