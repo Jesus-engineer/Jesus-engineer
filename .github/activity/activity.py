@@ -1,22 +1,13 @@
-"""Builds assets/activity-{dark,light}.svg from your GitHub contribution calendar.
+"""Builds assets/activity-*.svg from your GitHub contribution calendar.
 
 Runs daily in GitHub Actions (see .github/workflows/activity.yml). Standard library only.
 Env: GITHUB_TOKEN (provided by Actions), GH_USER (your login).
 `python activity.py --sample` draws demo data for a local preview.
 """
-import base64, datetime as dt, json, os, random, sys, urllib.request
-from pathlib import Path
+import datetime as dt, json, os, random, sys, urllib.request
 
-ROOT = Path(__file__).resolve().parents[2]
-FONTS = Path(__file__).resolve().parent / "fonts"
-MONO = "JBM, ui-monospace, Menlo, Consolas, monospace"
-SANS = "SG, 'Segoe UI', Helvetica, Arial, sans-serif"
-THEMES = {
-    "dark": dict(card="#0d1218", border="#262d36", text="#e6edf3", muted="#8b949e", grid="#1c232c",
-                 accent="#2dd4bf", accent2="#38bdf8", glow=0.20, dots=0.10),
-    "light": dict(card="#ffffff", border="#d0d7de", text="#1f2328", muted="#59636e", grid="#eaeef2",
-                  accent="#0f766e", accent2="#0369a1", glow=0.09, dots=0.12),
-}
+from theme import ACCENT, prompt, rect, rule, save, svg, text
+
 QUERY = """query($login:String!){user(login:$login){contributionsCollection{
   totalCommitContributions totalPullRequestContributions totalIssueContributions
   totalPullRequestReviewContributions totalRepositoryContributions restrictedContributionsCount
@@ -69,89 +60,65 @@ def streaks(days):
     return current, longest
 
 
-def font_css():
-    out = []
-    for fam, wt, f in [("JBM", 400, "jbm-400"), ("JBM", 700, "jbm-700"), ("SG", 700, "sg-700")]:
-        b64 = base64.b64encode((FONTS / f"{f}.woff2").read_bytes()).decode()
-        out.append(f"@font-face{{font-family:{fam};font-weight:{wt};src:url(data:font/woff2;base64,{b64}) format('woff2')}}")
-    return "<style>" + "".join(out) + "</style>"
-
-
-def render(data, t, fonts):
-    W, H = 960, 330
-    days = data["days"]
-    weeks = [days[i:i + 7] for i in range(0, len(days), 7)]
-    wk = [sum(n for _, n in w) for w in weeks]
-    cur, longest = streaks(days)
-    peak = max(wk) or 1
-    best_i = wk.index(max(wk))
-
-    p = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="'
-         f'{data["total"]} contributions in the last year: {data["commits"]} commits, {data["prs"]} pull requests, {data["issues"]} issues. '
-         f'Current streak {cur} days, longest {longest} days.">', fonts,
-         f'<defs><radialGradient id="g" cx="0.1" cy="0" r="0.8"><stop offset="0" stop-color="{t["accent"]}" stop-opacity="{t["glow"]}"/><stop offset="1" stop-color="{t["accent"]}" stop-opacity="0"/></radialGradient>'
-         f'<pattern id="d" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="{t["muted"]}" fill-opacity="{t["dots"]}"/></pattern>'
-         f'<linearGradient id="b" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="{t["accent"]}" stop-opacity="0.35"/><stop offset="1" stop-color="{t["accent"]}"/></linearGradient>'
-         f'<clipPath id="k"><rect width="{W}" height="{H}" rx="14"/></clipPath></defs>',
-         f'<g clip-path="url(#k)"><rect width="{W}" height="{H}" fill="{t["card"]}"/><rect width="{W}" height="{H}" fill="url(#d)"/><rect width="{W}" height="{H}" fill="url(#g)"/></g>',
-         f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="14" fill="none" stroke="{t["border"]}"/>',
-         f'<text x="30" y="40" font-family="{MONO}" font-size="13" fill="{t["muted"]}">git log <tspan fill="{t["accent"]}">--since="12 months"</tspan></text>']
-
-    # headline stats
-    stats = [(f'{data["total"]:,}', "contributions"), (f'{data["commits"]:,}', "commits"), (f'{data["prs"]:,}', "pull requests"),
-             (f'{cur}d', "current streak"), (f'{longest}d', "longest streak")]
-    sx = 30
-    for i, (v, l) in enumerate(stats):
-        big = i == 0
-        p.append(f'<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="{0.1 + i * 0.1:.1f}s" dur="0.4s" fill="freeze"/>'
-                 f'<text x="{sx}" y="{96 if big else 92}" font-family="{SANS if big else MONO}" font-size="{40 if big else 24}" font-weight="700" fill="{t["text"]}">{v}</text>'
-                 f'<text x="{sx}" y="118" font-family="{MONO}" font-size="12" fill="{t["accent"] if big else t["muted"]}">{l}</text></g>')
-        sx += 210 if big else 170
-
-    # weekly bars
-    cx0, cx1, cy0, cy1 = 30, W - 30, 150, 282
-    n = len(wk)
-    slot = (cx1 - cx0) / n
-    bw = max(slot - 4, 3)
-    for frac in (0.5, 1.0):
-        y = cy1 - (cy1 - cy0) * frac
-        p.append(f'<path d="M{cx0} {y:.1f} H{cx1}" stroke="{t["grid"]}" stroke-dasharray="3 5"/>')
-    p.append(f'<text x="{cx0}" y="{cy0 - 8}" font-family="{MONO}" font-size="11" fill="{t["muted"]}">contributions per week</text>')
-    for i, v in enumerate(wk):
-        h = max((cy1 - cy0) * v / peak, 2 if v else 1)
-        x = cx0 + i * slot + (slot - bw) / 2
-        fill = t["accent2"] if i == n - 1 else ("url(#b)" if v else t["grid"])
-        b = 0.3 + i * 0.018
-        p.append(f'<rect x="{x:.1f}" y="{cy1:.1f}" width="{bw:.1f}" height="0" rx="{min(bw / 2, 3):.1f}" fill="{fill}">'
-                 f'<animate attributeName="height" from="0" to="{h:.1f}" begin="{b:.2f}s" dur="0.6s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.2 0.8 0.2 1"/>'
-                 f'<animate attributeName="y" from="{cy1:.1f}" to="{cy1 - h:.1f}" begin="{b:.2f}s" dur="0.6s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.2 0.8 0.2 1"/></rect>')
-        if i == best_i:
-            p.append(f'<g opacity="0"><animate attributeName="opacity" to="1" begin="{b + 0.6:.2f}s" dur="0.3s" fill="freeze"/>'
-                     f'<text x="{x + bw / 2:.1f}" y="{cy1 - h - 8:.1f}" text-anchor="middle" font-family="{MONO}" font-size="11" fill="{t["text"]}">{v}</text></g>')
-    # month labels
-    last = None
-    for i, w in enumerate(weeks):
-        m = w[0][0].strftime("%b").lower()
-        if m != last and i < n - 2:
-            p.append(f'<text x="{cx0 + i * slot:.1f}" y="{cy1 + 20}" font-family="{MONO}" font-size="11" fill="{t["muted"]}">{m}</text>')
-            last = m
-    p.append(f'<text x="{cx1}" y="{H - 12}" text-anchor="end" font-family="{MONO}" font-size="11" fill="{t["muted"]}">'
-             f'<tspan fill="{t["accent2"]}">■</tspan> this week  ·  updated {dt.date.today().isoformat()}</text>')
-    p.append("</svg>")
-    return "".join(p)
+def draw(d, t, phone):
+    """d: total, commits, prs, issues, current, longest, weeks [(first day, contributions)], today."""
+    W, H = (480, 556) if phone else (960, 456)
+    pad = 28 if phone else 44
+    weeks = d["weeks"]
+    o = [prompt(pad, 44, "git log --since=1.year", t), text(pad - 3, 116, f'{d["total"]:,}', 66, ACCENT, head=True)]
+    facts = [(f'{d["commits"]:,}', "commits"), (f'{d["prs"]:,}', "pull requests"), (f'{d["issues"]:,}', "issues"),
+             (f'{d["longest"]} days', "longest streak")]
+    if phone:
+        o.append(text(pad, 146, "contributions in the last 12 months", 19, t["sub"]))
+        for i, (v, l) in enumerate(facts):
+            x, y = pad + (i % 2) * 222, 196 + (i // 2) * 60
+            o += [text(x, y, v, 28, t["ink"], head=True), text(x, y + 22, l, 18, t["sub"])]
+    else:
+        o.append(text(pad, 146, "contributions in the last 12 months", 18, t["sub"]))
+        for i, (v, l) in enumerate(facts):
+            x = 392 + i * 134
+            o += [text(x, 116, v, 30, t["ink"], head=True), text(x, 146, l, 17, t["sub"])]
+    top, base = (326, 428) if phone else (196, 326)
+    slot = (W - 2 * pad) / len(weeks)
+    bw, peak = slot * 0.72, max(n for _, n in weeks) or 1
+    best = max(range(len(weeks)), key=lambda i: weeks[i][1])
+    step = next(s for s in (5, 10, 25, 50, 100, 250, 500, 1000) if peak / s <= 4)
+    for v in range(step, peak + 1, step):
+        y = base - (base - top) * v / peak
+        o += [f'<path d="M{pad} {y:.1f}H{W - pad}" stroke="{t["line"]}" stroke-dasharray="3 5"/>', text(pad, y - 5, v, 13, t["sub"], mono=True)]
+    o.append(rule(pad, base, W - pad, t["line"], 1.5))
+    seen, last_x = None, -99
+    for i, (day, n) in enumerate(weeks):
+        x, h = pad + i * slot, (base - top) * n / peak
+        if n:
+            o.append(rect(x, base - max(h, 2), bw, max(h, 2), "url(#v)", rx=min(2, h / 2)))
+        if (day.year, day.month) != seen:
+            seen = (day.year, day.month)
+            if x - last_x > (64 if phone else 44) and x < W - pad - 24:
+                o.append(text(x, base + 24, day.strftime("%b"), 17, t["sub"]))
+                last_x = x
+    bx = pad + best * slot
+    side = bx > W / 2  # keep the note inside the panel
+    o.append(text(bx - 8 if side else bx + bw + 8, top + 14, f"Best week: {weeks[best][1]}", 18, t["ink"], end=side))
+    label = (f'{d["total"]} contributions in the last 12 months: {d["commits"]} commits, {d["prs"]} pull requests, {d["issues"]} issues. '
+             f'Longest streak {d["longest"]} days. Best week {weeks[best][1]}. Updated {d["today"].isoformat()}.')
+    active = sum(1 for _, n in weeks if n)
+    return svg(W, H, label, "".join(o), t, "git log: last 12 months",
+               ("ACTIVITY", f"active {active} of {len(weeks)} weeks", f"contributions per week · updated {d['today'].isoformat()}"), 36)
 
 
 def main():
-    if "--sample" in sys.argv:
-        data = sample()
-    else:
-        data = fetch(os.environ["GH_USER"], os.environ["GITHUB_TOKEN"])
-    fonts = font_css()
-    out = ROOT / "assets"
-    out.mkdir(exist_ok=True)
-    for mode, t in THEMES.items():
-        (out / f"activity-{mode}.svg").write_text(render(data, t, fonts), encoding="utf-8")
-    print(f"total={data['total']} commits={data['commits']} prs={data['prs']}")
+    raw = sample() if "--sample" in sys.argv else fetch(os.environ["GH_USER"], os.environ["GITHUB_TOKEN"])
+    days = raw.pop("days")
+    current, longest = streaks(days)
+    # GitHub weeks start on Sunday; the first one can be shorter than seven days.
+    weeks = {}
+    for day, n in days:
+        first = day - dt.timedelta(days=(day.weekday() + 1) % 7)
+        weeks[first] = weeks.get(first, 0) + n
+    d = dict(raw, current=current, longest=longest, weeks=sorted(weeks.items()), today=dt.date.today())
+    save("activity", lambda t, phone: draw(d, t, phone))
+    print(f"total={d['total']} commits={d['commits']} prs={d['prs']}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,23 @@
+{
+  "author": "198120258+Jesus-engineer@users.noreply.github.com",
+  "extra_repos": [
+    "ISCOUTB/savio-ai-recommender",
+    "Oyhs-co/Intelligent-IT-incident-prioritization-system"
+  ],
+  "private_repos": ["Jesus-engineer/GyR-BARBER-"],
+  "skip_repos": ["Jesus-engineer/Jesus-engineer"],
+  "names": {
+    "My-Resume-Web": "My-Resume-Web",
+    "PocketRepro": "PocketRepro",
+    "savio-ai-recommender": "Savio AI",
+    "Intelligent-IT-incident-prioritization-system": "SIPIIT",
+    "GyR-BARBER-": "GyR Barber"
+  },
+  "exclude": [
+    "(^|/)(node_modules|vendor|dist|build|skills|\\.(?!github/)[^/]+)/",
+    "\\.min\\.(js|css)$",
+    "\\.g\\.dart$",
+    "^Intelligent-IT-incident-prioritization-system:app_flutter/(android|ios|linux|macos|web|windows)/",
+    "^My-Resume-Web:critico\\.css$"
+  ]
+}
